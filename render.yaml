@@ -1,0 +1,13 @@
+# 语音想法 - Render 部署配置
+services:
+  - type: web
+    name: voice-thoughts
+    runtime: python
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && python main.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: PORT
+        value: 8177

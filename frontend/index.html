@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="theme-color" content="#4361ee">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<title>语音想法</title>
+<style>
+/* ========== 全局 ========== */
+:root {
+  --primary: #4361ee;
+  --primary-dark: #3a56d4;
+  --primary-light: #eef0ff;
+  --danger: #ef476f;
+  --success: #06d6a0;
+  --warning: #ffd166;
+  --bg: #f5f7fb;
+  --card: #ffffff;
+  --text: #2b2d42;
+  --text2: #6c757d;
+  --text3: #adb5bd;
+  --border: #e9ecef;
+  --radius: 16px;
+  --shadow: 0 2px 12px rgba(0,0,0,0.06);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.5;
+  padding-bottom: calc(68px + var(--safe-bottom)); overflow-x: hidden;
+}
+/* ========== 头部 ========== */
+.header {
+  position: sticky; top:0; z-index:100;
+  background: linear-gradient(135deg, var(--primary), #7209b7);
+  color: #fff; padding: 16px 20px; padding-top: calc(16px + env(safe-area-inset-top));
+  display: flex; align-items: center; justify-content: space-between;
+}
+.header h1 { font-size: 20px; font-weight: 700; }
+.header-actions { display: flex; gap: 12px; }
+.header-actions button {
+  background: rgba(255,255,255,0.2); border: none; color: #fff;
+  width: 36px; height: 36px; border-radius: 50%; font-size: 18px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+/* ========== 底部导航 ========== */
+.tabbar {
+  position: fixed; bottom:0; left:0; right:0; z-index:200;
+  background: var(--card); border-top: 1px solid var(--border);
+  display: flex; padding-bottom: var(--safe-bottom);
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.04);
+}
+.tabbar-item {
+  flex:1; text-align: center; padding: 8px 0 6px;
+  color: var(--text3); font-size: 11px; cursor: pointer;
+  transition: color .2s;
+}
+.tabbar-item.active { color: var(--primary); }
+.tabbar-item .icon { font-size: 22px; display: block; margin-bottom: 2px; }
+/* ========== 页面容器 ========== */
+.page { display: none; padding: 16px; max-width: 480px; margin:0 auto; }
+.page.active { display: block; }
+/* ========== 卡片 ========== */
+.card {
+  background: var(--card); border-radius: var(--radius); padding: 16px;
+  box-shadow: var(--shadow); margin-bottom: 12px;
+}
+.card-title {
+  font-size: 16px; font-weight: 600; margin-bottom: 8px; display: flex;
+  align-items: center; justify-content: space-between;
+}
+.card-badge {
+  font-size: 12px; padding: 2px 10px; border-radius: 20px;
+  background: var(--primary-light); color: var(--primary);
+}
+/* ========== 统计卡片 ========== */
+.stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 16px; }
+.stat-card {
+  background: var(--card); border-radius: var(--radius); padding: 14px;
+  text-align: center; box-shadow: var(--shadow);
+}
+.stat-card .num { font-size: 24px; font-weight: 700; color: var(--primary); }
+.stat-card .label { font-size: 12px; color: var(--text2); margin-top: 2px; }
+/* ========== 录音按钮 ========== */
+.record-area {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 40px 0; gap: 24px;
+}
+.record-btn {
+  width: 120px; height: 120px; border-radius: 50%;
+  border: none; font-size: 48px; cursor: pointer;
+  background: linear-gradient(135deg, var(--primary), #7209b7);
+  color: #fff; box-shadow: 0 8px 30px rgba(67,97,238,0.4);
+  transition: all .3s; position: relative;
+}
+.record-btn:active { transform: scale(0.95); }
+.record-btn.recording {
+  background: linear-gradient(135deg, var(--danger), #e63946);
+  box-shadow: 0 8px 30px rgba(239,71,111,0.4);
+  animation: pulse 1.2s infinite;
+}
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(239,71,111,0.5); }
+  70% { box-shadow: 0 0 0 30px rgba(239,71,111,0); }
+  100% { box-shadow: 0 0 0 0 rgba(239,71,111,0); }
+}
+.record-tip { font-size: 16px; color: var(--text2); }
+.record-timer { font-size: 32px; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+.record-wave {
+  display: flex; align-items: center; gap: 4px; height: 40px;
+}
+.record-wave span {
+  display: block; width: 4px; background: var(--primary); border-radius: 2px;
+  animation: wave 0.8s ease-in-out infinite;
+}
+.record-wave span:nth-child(2) { animation-delay: 0.1s; height: 20px; }
+.record-wave span:nth-child(3) { animation-delay: 0.2s; height: 35px; }
+.record-wave span:nth-child(4) { animation-delay: 0.3s; height: 16px; }
+.record-wave span:nth-child(5) { animation-delay: 0.4s; height: 28px; }
+@keyframes wave {
+  0%,100% { height: 8px; } 50% { height: 36px; }
+}
+/* ========== 知识条目 ========== */
+.knowledge-item {
+  background: var(--card); border-radius: var(--radius); padding: 14px 16px;
+  box-shadow: var(--shadow); margin-bottom: 10px; cursor: pointer;
+  transition: transform .15s;
+}
+.knowledge-item:active { transform: scale(0.98); }
+.knowledge-item .title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.knowledge-item .summary { font-size: 13px; color: var(--text2); line-height: 1.4; }
+.knowledge-item .meta {
+  display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px;
+}
+.knowledge-item .meta .tag {
+  background: var(--primary-light); color: var(--primary); padding: 2px 8px;
+  border-radius: 10px; font-size: 11px;
+}
+.knowledge-item .meta .cat {
+  background: #ffe8f0; color: #d63384; padding: 2px 8px; border-radius: 10px; font-size: 11px;
+}
+/* ========== 任务 ========== */
+.task-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  background: var(--card); border-radius: var(--radius); padding: 12px 16px;
+  box-shadow: var(--shadow); margin-bottom: 8px;
+}
+.task-check {
+  width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border);
+  flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  margin-top: 2px; transition: all .2s;
+}
+.task-check.done { background: var(--success); border-color: var(--success); color: #fff; font-size: 12px; }
+.task-body { flex:1; min-width:0; }
+.task-body .title { font-size: 14px; }
+.task-body .title.done { text-decoration: line-through; color: var(--text3); }
+.task-body .meta { display: flex; gap: 6px; margin-top: 4px; font-size: 11px; }
+.priority-high { color: var(--danger); } .priority-medium { color: var(--warning); } .priority-low { color: var(--text3); }
+.task-due { color: var(--text3); }
+.task-due.overdue { color: var(--danger); font-weight: 600; }
+/* ========== 回顾 ========== */
+.review-section { margin-bottom: 20px; }
+.review-section h3 { font-size: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+.review-section h3 .emoji { font-size: 20px; }
+/* ========== 详情弹窗 ========== */
+.modal-overlay {
+  display: none; position: fixed; inset:0; z-index:300;
+  background: rgba(0,0,0,0.4); backdrop-filter: blur(4px);
+  padding: 20px; align-items: flex-end; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal-content {
+  background: var(--card); border-radius: var(--radius) var(--radius) 0 0;
+  width: 100%; max-width: 480px; max-height: 80vh; overflow-y: auto;
+  padding: 20px; padding-bottom: calc(20px + var(--safe-bottom));
+  animation: slideUp .3s ease;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal-close {
+  position: absolute; top:12px; right:16px; background:none; border:none;
+  font-size: 24px; color: var(--text2); cursor: pointer;
+}
+/* ========== 设置 ========== */
+.setting-group { margin-bottom: 16px; }
+.setting-group label { display: block; font-size: 13px; color: var(--text2); margin-bottom: 4px; }
+.setting-group input, .setting-group textarea, .setting-group select {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+  font-size: 14px; outline: none; transition: border .2s; background: var(--card);
+}
+.setting-group input:focus { border-color: var(--primary); }
+/* ========== 通用 ========== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 20px; border-radius: 10px; border: none; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: all .2s;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-sm { padding: 6px 14px; font-size: 12px; }
+.btn-block { width: 100%; }
+.empty-state {
+  text-align: center; padding: 40px 20px; color: var(--text2);
+}
+.empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.gap-8 { gap: 8px; }
+.mt-12 { margin-top: 12px; }
+.text-sm { font-size: 13px; }
+.text-muted { color: var(--text2); }
+.text-center { text-align: center; }
+.fade-in { animation: fadeIn .3s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+/* ========== 处理状态 ========== */
+.processing-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 20px;
+  font-size: 11px; margin-top: 8px;
+}
+.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #856404; border-top-color:transparent; border-radius: 50%; animation: spin .6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* ========== Toast ========== */
+.toast {
+  position: fixed; top: 80px; left: 50%; transform: translateX(-50%);
+  background: #333; color: #fff; padding: 10px 20px; border-radius: 10px;
+  font-size: 14px; z-index: 999; opacity: 0; transition: opacity .3s;
+  pointer-events: none; white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- 头部 -->
+<div class="header">
+  <h1>🎙 语音想法</h1>
+  <div class="header-actions">
+    <button onclick="switchTab('settings')" title="设置">⚙️</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<!-- =========== 页面1: 录音 =========== -->
+<div id="page-record" class="page active">
+  <div class="card">
+    <div class="card-title">🎤 记录新想法</div>
+    <p class="text-sm text-muted" style="margin-bottom:12px">点击按钮开始录音，说完自动转文字保存</p>
+    <div class="record-area">
+      <div class="record-wave" id="recordWave" style="display:none">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="record-timer" id="recordTimer">点击录音</div>
+      <button class="record-btn" id="recordBtn" onclick="toggleRecord()">🎙</button>
+      <div class="record-tip" id="recordTip">点击开始录音，说完自动停止</div>
+    </div>
+  </div>
+
+  <!-- 今日概况 -->
+  <div class="stats-row" id="todayStats">
+    <div class="stat-card"><div class="num" id="statRecordings">-</div><div class="label">今日录音</div></div>
+    <div class="stat-card"><div class="num" id="statKnowledge">-</div><div class="label">新增知识</div></div>
+    <div class="stat-card"><div class="num" id="statTasks">-</div><div class="label">新待办</div></div>
+  </div>
+
+  <!-- 最近录音记录 -->
+  <div class="card">
+    <div class="card-title">📋 最近处理</div>
+    <div id="recentList"><p class="text-sm text-muted">暂无录音记录</p></div>
+  </div>
+</div>
+
+<!-- =========== 页面2: 知识库 =========== -->
+<div id="page-knowledge" class="page">
+  <div class="flex-between" style="margin-bottom:12px">
+    <div class="card-badge" id="knowledgeCount">共 0 条</div>
+    <div style="display:flex;gap:6px">
+      <select id="knowledgeFilter" onchange="loadKnowledge()" style="padding:4px 8px;border-radius:8px;border:1px solid var(--border);font-size:12px">
+        <option value="">全部分类</option>
+        <option value="work">工作</option>
+        <option value="life">生活</option>
+        <option value="growth">成长</option>
+        <option value="creation">创作</option>
+      </select>
+    </div>
+  </div>
+  <div id="knowledgeList"></div>
+</div>
+
+<!-- =========== 页面3: 任务 =========== -->
+<div id="page-tasks" class="page">
+  <div class="flex-between" style="margin-bottom:12px">
+    <div style="display:flex;gap:6px">
+      <button class="btn btn-sm btn-outline" data-status="" onclick="filterTasks('')">全部</button>
+      <button class="btn btn-sm btn-outline" data-status="pending" onclick="filterTasks('pending')">待办</button>
+      <button class="btn btn-sm btn-outline" data-status="done" onclick="filterTasks('done')">已完成</button>
+    </div>
+  </div>
+  <div id="taskList"></div>
+</div>
+
+<!-- =========== 页面4: 回顾 =========== -->
+<div id="page-review" class="page">
+  <div style="display:flex;gap:8px;margin-bottom:16px">
+    <button class="btn btn-sm btn-primary" onclick="loadDailyReview()">📅 今日回顾</button>
+    <button class="btn btn-sm btn-outline" onclick="loadWeeklyReview()">📊 本周回顾</button>
+  </div>
+  <div id="reviewContent">
+    <div class="card text-center text-muted" style="padding:40px 20px">
+      <div style="font-size:48px;margin-bottom:12px">📅</div>
+      <p>点击「今日回顾」查看今天的汇总</p>
+    </div>
+  </div>
+</div>
+
+<!-- =========== 页面5: 设置 =========== -->
+<div id="page-settings" class="page">
+  <div class="card">
+    <div class="card-title">⚙️ 设置</div>
+    <div class="setting-group">
+      <label>DeepSeek API Key（选填，填了开启 AI 理解）</label>
+      <input type="password" id="settingApiKey" placeholder="sk-..." value="">
+    </div>
+    <div class="setting-group">
+      <label>服务器地址</label>
+      <input type="text" id="settingServerUrl" placeholder="http://192.168.x.x:8177" value="">
+    </div>
+    <button class="btn btn-primary btn-block mt-12" onclick="saveSettings()">💾 保存设置</button>
+    <button class="btn btn-outline btn-block mt-12" onclick="clearAllData()" style="color:var(--danger);border-color:var(--danger)">🗑️ 清除所有本地数据</button>
+  </div>
+  <div class="card">
+    <div class="card-title">📱 连接状态</div>
+    <p class="text-sm" id="connStatus">检查中...</p>
+  </div>
+</div>
+
+<!-- =========== 底部导航 =========== -->
+<div class="tabbar">
+  <div class="tabbar-item active" data-tab="record" onclick="switchTab('record')">
+    <span class="icon">🎤</span>录音
+  </div>
+  <div class="tabbar-item" data-tab="knowledge" onclick="switchTab('knowledge')">
+    <span class="icon">📚</span>知识库
+  </div>
+  <div class="tabbar-item" data-tab="tasks" onclick="switchTab('tasks')">
+    <span class="icon">✅</span>任务
+  </div>
+  <div class="tabbar-item" data-tab="review" onclick="switchTab('review')">
+    <span class="icon">📊</span>回顾
+  </div>
+</div>
+
+<!-- =========== 详情弹窗 =========== -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal-content" id="modalContent"></div>
+</div>
+
+<script>
+// =============================================
+//  核心代码
+// =============================================
+
+const STORAGE_KEY = 'voice_thoughts_config';
+let config = {};
+let recognition = null;
+let isRecording = false;
+let recordingTimer = null;
+let recordingSeconds = 0;
+let finalTranscript = '';
+
+// ---------- 配置 ----------
+function loadConfig() {
+  try {
+    config = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+  } catch { config = {}; }
+  document.getElementById('settingApiKey').value = config.apiKey || '';
+  document.getElementById('settingServerUrl').value = config.serverUrl || '';
+}
+function saveConfig() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+}
+
+function apiBase() {
+  return config.serverUrl || (location.protocol + '//' + location.host);
+}
+
+// ---------- Toast ----------
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._hide);
+  el._hide = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ---------- Tab 切换 ----------
+function switchTab(tab) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tabbar-item').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + tab).classList.add('active');
+  document.querySelector(`.tabbar-item[data-tab="${tab}"]`).classList.add('active');
+
+  if (tab === 'knowledge') loadKnowledge();
+  if (tab === 'tasks') filterTasks(currentTaskFilter);
+  // review tab is lazy load
+}
+
+// ---------- HTTP 请求 ----------
+async function api(path, options = {}) {
+  const base = apiBase();
+  const url = base + path;
+  const headers = { ...options.headers };
+  if (options.body instanceof FormData) {
+    // don't set Content-Type for FormData
+  } else if (options.body && typeof options.body === 'object') {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  try {
+    const resp = await fetch(url, { ...options, headers });
+    if (!resp.ok) {
+      const err = await resp.text().catch(() => '');
+      throw new Error(err || `HTTP ${resp.status}`);
+    }
+    return await resp.json();
+  } catch (e) {
+    console.error('API Error:', e);
+    throw e;
+  }
+}
+
+// =============================================
+//  录音功能 - 使用浏览器原生语音转文字
+// =============================================
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function toggleRecord() {
+  if (isRecording) {
+    stopRecord();
+  } else {
+    startRecord();
+  }
+}
+
+function startRecord() {
+  if (isRecording) return;
+  
+  if (!SpeechRecognition) {
+    toast('❌ 你的浏览器不支持语音识别，请用 Chrome');
+    return;
+  }
+
+  try {
+    recognition = new SpeechRecognition();
+    recognition.lang = 'zh-CN';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+
+    finalTranscript = '';
+    recordingSeconds = 0;
+
+    recognition.onresult = (event) => {
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const text = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript += text;
+        } else {
+          interim = text;
+        }
+      }
+      // 显示实时转写文字
+      const display = finalTranscript + interim;
+      document.getElementById('recordTip').textContent = display || '倾听中...';
+    };
+
+    recognition.onerror = (event) => {
+      console.error('SpeechRecognition error:', event.error);
+      if (event.error === 'not-allowed') {
+        toast('❌ 请允许麦克风权限');
+      } else if (event.error === 'no-speech') {
+        toast('没有检测到语音，重试');
+      } else {
+        toast('❌ 语音识别出错: ' + event.error);
+      }
+      resetRecordingUI();
+    };
+
+    recognition.onend = () => {
+      if (isRecording) {
+        // 如果还在录音但结束了（可能因为静音），自动重启
+        try { recognition.start(); } catch(e) {}
+      } else {
+        // 用户主动停止，提交结果
+        submitTranscript();
+      }
+    };
+
+    recognition.start();
+    isRecording = true;
+    document.getElementById('recordBtn').classList.add('recording');
+    document.getElementById('recordBtn').textContent = '⏹';
+    document.getElementById('recordWave').style.display = 'flex';
+    document.getElementById('recordTimer').textContent = '00:00';
+
+    recordingTimer = setInterval(() => {
+      recordingSeconds++;
+      const m = String(Math.floor(recordingSeconds / 60)).padStart(2, '0');
+      const s = String(recordingSeconds % 60).padStart(2, '0');
+      document.getElementById('recordTimer').textContent = `${m}:${s}`;
+    }, 1000);
+
+  } catch (e) {
+    toast('❌ 启动录音失败: ' + e.message);
+  }
+}
+
+function stopRecord() {
+  if (!isRecording) return;
+  isRecording = false;
+  clearInterval(recordingTimer);
+
+  if (recognition) {
+    try { recognition.stop(); } catch(e) {}
+    recognition = null;
+  }
+
+  resetRecordingUI();
+  submitTranscript();
+}
+
+function resetRecordingUI() {
+  isRecording = false;
+  clearInterval(recordingTimer);
+  document.getElementById('recordBtn').classList.remove('recording');
+  document.getElementById('recordBtn').textContent = '🎙';
+  document.getElementById('recordWave').style.display = 'none';
+}
+
+async function submitTranscript() {
+  const text = finalTranscript.trim();
+  if (!text || text.length < 3) {
+    document.getElementById('recordTip').textContent = '点击开始录音';
+    return;
+  }
+
+  document.getElementById('recordTip').textContent = '⏳ 正在保存...';
+
+  try {
+    const result = await api('/api/texts/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: text })
+    });
+    toast('✅ 想法已保存！');
+    document.getElementById('recordTip').textContent = '✅ 已保存';
+    setTimeout(() => {
+      document.getElementById('recordTip').textContent = '点击开始录音';
+      loadTodayStats();
+      loadRecentRecordings();
+    }, 1500);
+  } catch (e) {
+    toast('❌ 保存失败: ' + e.message);
+    document.getElementById('recordTip').textContent = '点击开始录音';
+  }
+}
+
+// =============================================
+//  今日概况
+// =============================================
+async function loadTodayStats() {
+  try {
+    const data = await api('/api/review/daily');
+    document.getElementById('statRecordings').textContent = data.recordings || 0;
+    document.getElementById('statKnowledge').textContent = data.new_knowledge || 0;
+    document.getElementById('statTasks').textContent = (data.new_tasks || []).length;
+  } catch { /* ignore */ }
+}
+
+async function loadRecentRecordings() {
+  try {
+    const data = await api('/api/knowledge?page=1&page_size=5');
+    const html = data.items.length
+      ? data.items.slice(0,5).map(item => `
+        <div class="knowledge-item fade-in" onclick="showKnowledgeDetail(${item.id})">
+          <div class="title">${esc(item.title)}</div>
+          <div class="summary">${esc(item.summary || item.title)}</div>
+          <div class="meta">
+            <span class="cat">${getCategoryLabel(item.category)}</span>
+            ${(item.tags||[]).slice(0,2).map(t => `<span class="tag">${esc(t)}</span>`).join('')}
+          </div>
+        </div>`).join('')
+      : '<p class="text-sm text-muted">暂无录音记录，长按按钮开始吧</p>';
+    document.getElementById('recentList').innerHTML = html;
+  } catch { /* ignore */ }
+}
+
+// =============================================
+//  知识库
+// =============================================
+async function loadKnowledge() {
+  const cat = document.getElementById('knowledgeFilter').value;
+  try {
+    const params = new URLSearchParams({ page: '1', page_size: '50' });
+    if (cat) params.set('category', cat);
+    const data = await api('/api/knowledge?' + params.toString());
+    document.getElementById('knowledgeCount').textContent = `共 ${data.total} 条`;
+
+    const html = data.items.length
+      ? data.items.map((item, i) => `
+        <div class="knowledge-item fade-in" style="animation-delay:${i*0.05}s" onclick="showKnowledgeDetail(${item.id})">
+          <div class="title">${esc(item.title)}${item.is_favorited ? ' ⭐' : ''}</div>
+          <div class="summary">${esc(item.summary || '无摘要')}</div>
+          <div class="meta">
+            <span class="cat">${getCategoryLabel(item.category)}</span>
+            ${(item.tags||[]).slice(0,3).map(t => `<span class="tag">${esc(t)}</span>`).join('')}
+            <span class="text-muted">${formatDate(item.created_at)}</span>
+          </div>
+        </div>`).join('')
+      : '<div class="empty-state"><div class="icon">📚</div><p>还没有知识条目<br>录下第一个想法吧</p></div>';
+    document.getElementById('knowledgeList').innerHTML = html;
+  } catch (e) {
+    document.getElementById('knowledgeList').innerHTML = `<div class="empty-state"><p>❌ 加载失败: ${e.message}</p></div>`;
+  }
+}
+
+async function showKnowledgeDetail(id) {
+  try {
+    const item = await api('/api/knowledge/' + id);
+    const html = `
+      <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px">
+        <h2 style="font-size:18px;flex:1">${esc(item.title)}</h2>
+        <span style="cursor:pointer;font-size:20px" onclick="toggleFavorite(${id}, ${item.is_favorited})">
+          ${item.is_favorited ? '⭐' : '☆'}
+        </span>
+      </div>
+      <div class="meta" style="margin-bottom:12px">
+        <span class="cat">${getCategoryLabel(item.category)}</span>
+        ${(item.tags||[]).map(t => `<span class="tag">${esc(t)}</span>`).join('')}
+      </div>
+      <p class="text-sm" style="margin-bottom:16px;line-height:1.6">${esc(item.summary || item.full_text || '无内容')}</p>
+      ${item.full_text ? `<details><summary style="font-size:13px;color:var(--text2);cursor:pointer">查看原文</summary><p class="text-sm" style="margin-top:8px;color:var(--text2);line-height:1.6">${esc(item.full_text)}</p></details>` : ''}
+      ${item.tasks && item.tasks.length ? `
+        <h3 style="font-size:15px;margin:16px 0 8px">📋 派生任务</h3>
+        ${item.tasks.map(t => `
+          <div class="task-item" style="margin-bottom:6px">
+            <div class="task-check ${t.status==='done'?'done':''}" onclick="quickToggleTask(${t.id})">
+              ${t.status==='done'?'✓':''}
+            </div>
+            <div class="task-body">
+              <div class="title ${t.status==='done'?'done':''}">${esc(t.title)}</div>
+              <div class="meta">
+                <span class="priority-${t.priority}">${t.priority==='high'?'🔴 高':t.priority==='medium'?'🟡 中':'🟢 低'}</span>
+                ${t.due_date ? `<span class="${isOverdue(t.due_date)&&t.status!=='done'?'overdue':''}">📅 ${formatDate(t.due_date)}</span>` : ''}
+              </div>
+            </div>
+          </div>`).join('')}` : ''}
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button class="btn btn-outline btn-sm" onclick="deleteKnowledge(${id})">🗑️ 删除</button>
+      </div>
+    `;
+    document.getElementById('modalContent').innerHTML = html;
+    document.getElementById('modalOverlay').classList.add('show');
+  } catch (e) {
+    toast('加载失败: ' + e.message);
+  }
+}
+
+async function toggleFavorite(id, current) {
+  try {
+    const form = new FormData();
+    form.append('is_favorited', String(!current));
+    await api('/api/knowledge/' + id, { method: 'PUT', body: form });
+    toast(current ? '已取消收藏' : '已收藏 ⭐');
+    showKnowledgeDetail(id); // reload
+  } catch (e) { toast('操作失败'); }
+}
+
+async function deleteKnowledge(id) {
+  if (!confirm('确定删除这条知识条目吗？')) return;
+  try {
+    await api('/api/knowledge/' + id, { method: 'DELETE' });
+    closeModal();
+    loadKnowledge();
+    toast('已删除');
+  } catch (e) { toast('删除失败'); }
+}
+
+// =============================================
+//  任务管理
+// =============================================
+let currentTaskFilter = '';
+
+function filterTasks(status) {
+  currentTaskFilter = status || '';
+  document.querySelectorAll('#page-tasks .btn-outline').forEach(b => {
+    b.classList.toggle('btn-primary', (b.dataset.status || '') === (status || ''));
+    if ((b.dataset.status || '') === (status || '')) b.classList.remove('btn-outline');
+    else b.classList.add('btn-outline');
+  });
+  loadTasks();
+}
+
+async function loadTasks() {
+  try {
+    const params = new URLSearchParams({ page: '1', page_size: '50' });
+    if (currentTaskFilter) params.set('status', currentTaskFilter);
+    const data = await api('/api/tasks?' + params.toString());
+
+    if (!data.items.length) {
+      document.getElementById('taskList').innerHTML =
+        '<div class="empty-state"><div class="icon">✅</div><p>还没有任务<br>录音中的待办会自动提取到这里</p></div>';
+      return;
+    }
+
+    document.getElementById('taskList').innerHTML = data.items.map(t => `
+      <div class="task-item fade-in">
+        <div class="task-check ${t.status==='done'?'done':''}" onclick="quickToggleTask(${t.id})">
+          ${t.status==='done'?'✓':''}
+        </div>
+        <div class="task-body" onclick="showTaskDetail(${t.id})">
+          <div class="title ${t.status==='done'?'done':''}">${esc(t.title)}</div>
+          <div class="meta">
+            <span class="priority-${t.priority}">${t.priority==='high'?'🔴':t.priority==='medium'?'🟡':'🟢'} ${t.priority==='high'?'高':t.priority==='medium'?'中':'低'}</span>
+            ${t.due_date ? `<span class="${isOverdue(t.due_date)&&t.status!=='done'?'overdue':''}">📅 ${formatDate(t.due_date)}</span>` : ''}
+          </div>
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    document.getElementById('taskList').innerHTML = `<p class="text-sm text-muted text-center">❌ ${e.message}</p>`;
+  }
+}
+
+async function quickToggleTask(id) {
+  try {
+    const form = new FormData();
+    // Get current status by looking at the nearest check
+    form.append('status', 'done'); // toggle to done for now
+    await api('/api/tasks/' + id, { method: 'PUT', body: form });
+    loadTasks();
+  } catch (e) { toast('操作失败'); }
+}
+
+async function showTaskDetail(id) {
+  // Simple: just toggle done as quick action for now
+  // In future: show full task detail modal with edit options
+}
+
+// =============================================
+//  回顾
+// =============================================
+async function loadDailyReview() {
+  try {
+    const data = await api('/api/review/daily');
+    const tasks = data.new_tasks || [];
+    const dueTasks = data.due_today || [];
+    const html = `
+      <div class="review-section">
+        <h3><span class="emoji">📅</span> ${data.date} 日回顾</h3>
+        <div class="stats-row">
+          <div class="stat-card"><div class="num">${data.recordings}</div><div class="label">录音</div></div>
+          <div class="stat-card"><div class="num">${data.new_knowledge}</div><div class="label">新增知识</div></div>
+          <div class="stat-card"><div class="num">${tasks.length}</div><div class="label">新待办</div></div>
+        </div>
+      </div>
+      ${dueTasks.length ? `
+        <div class="review-section">
+          <h3><span class="emoji">⏰</span> 今日截止</h3>
+          ${dueTasks.map(t => `
+            <div class="task-item">
+              <div class="task-body"><div class="title">${esc(t.title)}</div></div>
+            </div>`).join('')}
+        </div>` : ''}
+      ${tasks.length ? `
+        <div class="review-section">
+          <h3><span class="emoji">📋</span> 新增待办</h3>
+          ${tasks.map(t => `
+            <div class="task-item">
+              <div class="task-body">
+                <div class="title">${esc(t.title)}</div>
+                <div class="meta"><span class="priority-${t.priority}">${t.priority}</span></div>
+              </div>
+            </div>`).join('')}
+        </div>` : ''}
+      ${!dueTasks.length && !tasks.length ? '<div class="card text-center text-muted"><p>今天还没有新内容 ✨</p></div>' : ''}
+    `;
+    document.getElementById('reviewContent').innerHTML = html;
+  } catch (e) {
+    document.getElementById('reviewContent').innerHTML = `<p class="text-sm text-muted text-center">❌ 加载失败: ${e.message}</p>`;
+  }
+}
+
+async function loadWeeklyReview() {
+  try {
+    const data = await api('/api/review/weekly');
+    const s = data.stats;
+    const catMap = { work:'💼 工作', life:'🏠 生活', growth:'🌱 成长', creation:'🎨 创作', other:'📦 其他' };
+    const html = `
+      <div class="review-section">
+        <h3><span class="emoji">📊</span> 本周总览 (${data.period})</h3>
+        <div class="stats-row" style="grid-template-columns:repeat(2,1fr)">
+          <div class="stat-card"><div class="num">${s.recordings||0}</div><div class="label">录音数</div></div>
+          <div class="stat-card"><div class="num">${s.new_knowledge||0}</div><div class="label">新增知识</div></div>
+          <div class="stat-card"><div class="num">${s.new_tasks||0}</div><div class="label">新待办</div></div>
+          <div class="stat-card"><div class="num" style="${s.overdue_tasks>0?'color:var(--danger)':''}">${s.overdue_tasks||0}</div><div class="label">逾期待办</div></div>
+        </div>
+      </div>
+      <div class="review-section">
+        <h3><span class="emoji">📂</span> 分类分布</h3>
+        <div class="card">
+          ${Object.keys(data.category_distribution||{}).length
+            ? Object.entries(data.category_distribution).map(([cat,count]) =>
+              `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:14px">
+                <span>${catMap[cat]||cat}</span><span>${count} 条</span></div>`
+            ).join('')
+            : '<p class="text-sm text-muted">本周无新增分类数据</p>'}
+        </div>
+      </div>
+      ${data.favorites && data.favorites.length ? `
+        <div class="review-section">
+          <h3><span class="emoji">⭐</span> 值得重温</h3>
+          ${data.favorites.map(f => `
+            <div class="knowledge-item" onclick="showKnowledgeDetail(${f.id})">
+              <div class="title">${esc(f.title)}</div>
+              <div class="meta"><span class="cat">${getCategoryLabel(f.category)}</span></div>
+            </div>`).join('')}
+        </div>` : ''}
+    `;
+    document.getElementById('reviewContent').innerHTML = html;
+  } catch (e) {
+    document.getElementById('reviewContent').innerHTML = `<p class="text-sm text-muted text-center">❌ 加载失败: ${e.message}</p>`;
+  }
+}
+
+// =============================================
+//  设置
+// =============================================
+function saveSettings() {
+  config.apiKey = document.getElementById('settingApiKey').value.trim();
+  config.serverUrl = document.getElementById('settingServerUrl').value.trim();
+  saveConfig();
+  checkConnection();
+  toast('✅ 设置已保存');
+}
+
+function clearAllData() {
+  if (!confirm('确定要清除所有本地数据吗？（不会影响服务器数据）')) return;
+  localStorage.clear();
+  loadConfig();
+  toast('已清除');
+}
+
+async function checkConnection() {
+  const el = document.getElementById('connStatus');
+  try {
+    const health = await api('/api/health');
+    const llmMode = health.llm_enabled ? '🧠 AI 模式' : '📋 规则模式（未配置 API Key）';
+    el.innerHTML = `<span style="color:var(--success)">✅ 已连接</span> (${llmMode})`;
+    if (!config.apiKey && !health.llm_enabled) {
+      el.innerHTML += '<br><span style="color:var(--warning)">💡 在「设置」中填入 DeepSeek API Key 可开启 AI 理解</span>';
+    }
+  } catch (e) {
+    el.innerHTML = `<span style="color:var(--danger)">❌ 无法连接服务器</span><br><span class="text-sm">${e.message}</span>`;
+  }
+}
+
+// =============================================
+//  工具函数
+// =============================================
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s || '';
+  return d.innerHTML;
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  const date = new Date(d);
+  const now = new Date();
+  const isToday = date.toDateString() === now.toDateString();
+  const isYesterday = new Date(now - 86400000).toDateString() === date.toDateString();
+  if (isToday) return '今天 ' + date.toLocaleTimeString('zh-CN', { hour:'2-digit', minute:'2-digit' });
+  if (isYesterday) return '昨天 ' + date.toLocaleTimeString('zh-CN', { hour:'2-digit', minute:'2-digit' });
+  return date.toLocaleDateString('zh-CN', { month:'2-digit', day:'2-digit' }) + ' ' +
+         date.toLocaleTimeString('zh-CN', { hour:'2-digit', minute:'2-digit' });
+}
+
+function isOverdue(d) {
+  if (!d) return false;
+  return new Date(d) < new Date();
+}
+
+function getCategoryLabel(cat) {
+  const m = { work:'💼 工作', life:'🏠 生活', growth:'🌱 成长', creation:'🎨 创作', other:'📦 其他' };
+  return m[cat] || cat;
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+
+// =============================================
+//  初始化
+// =============================================
+loadConfig();
+loadTodayStats();
+loadRecentRecordings();
+checkConnection();
+
+// 自动刷新今日数据（每 30 秒）
+setInterval(loadTodayStats, 30000);
+
+// 注册 PWA Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+
+// 提供刷新接口给其他函数
+window.refreshAll = function() {
+  loadTodayStats();
+  loadRecentRecordings();
+  loadKnowledge();
+  filterTasks(currentTaskFilter);
+};
+</script>
+</body>
+</html>
