@@ -1,9 +1,10 @@
 {
   "build": {
-    "builder": "NIXPACKS"
+    "builder": "DOCKERFILE",
+    "dockerfilePath": "Dockerfile"
   },
   "deploy": {
-    "startCommand": "cd backend && python main.py",
+    "startCommand": "python backend/main.py",
     "healthcheckPath": "/api/health",
     "restartPolicyType": "ON_FAILURE",
     "healthcheckTimeout": 30
